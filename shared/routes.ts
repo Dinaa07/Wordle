@@ -1,8 +1,10 @@
 import { z } from "zod";
 import {
-  type CreateGameResponse,
-  type GetGameResponse,
-  type SubmitGuessResponse,
+  insertGameSchema,
+  insertGuessSchema,
+  type Game,
+  type Guess,
+  type LetterEvaluation,
 } from "./schema";
 
 export const errorSchemas = {
@@ -22,6 +24,36 @@ export const errorSchemas = {
 };
 
 const letterEvaluation = z.enum(["correct", "present", "absent"]);
+
+// Base Response types inferred from schema or defined explicitly
+export type CreateGameResponse = {
+  id: number;
+  wordLength: number;
+  maxGuesses: number;
+};
+
+export type GetGameResponse = {
+  id: number;
+  wordLength: number;
+  maxGuesses: number;
+  guesses: Array<{
+    id: number;
+    rowIndex: number;
+    guess: string;
+    evaluation: LetterEvaluation[];
+  }>;
+  isComplete: boolean;
+  isWin: boolean;
+};
+
+export type SubmitGuessResponse = {
+  guessId: number;
+  rowIndex: number;
+  guess: string;
+  evaluation: LetterEvaluation[];
+  isComplete: boolean;
+  isWin: boolean;
+};
 
 const createGameInput = z
   .object({
@@ -116,10 +148,7 @@ export function buildUrl(
 }
 
 export type CreateGameInput = z.infer<typeof api.wordle.createGame.input>;
-export type CreateGameResponse = z.infer<typeof api.wordle.createGame.responses[201]>;
-export type GetGameResponse = z.infer<typeof api.wordle.getGame.responses[200]>;
 export type SubmitGuessInput = z.infer<typeof api.wordle.submitGuess.input>;
-export type SubmitGuessResponse = z.infer<typeof api.wordle.submitGuess.responses[201]>;
 export type ValidationError = z.infer<typeof errorSchemas.validation>;
 export type NotFoundError = z.infer<typeof errorSchemas.notFound>;
 export type ConflictError = z.infer<typeof errorSchemas.conflict>;
