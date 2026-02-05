@@ -1,38 +1,53 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { games, guesses, type Game, type Guess, type InsertGuess } from "@shared/schema";
+import { and, asc, eq } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createGame(input: { solution: string; createdBy?: string | null }): Promise<Game>;
+  getGame(id: number): Promise<Game | undefined>;
+
+  getGuessesForGame(gameId: number): Promise<Guess[]>;
+  countGuessesForGame(gameId: number): Promise<number>;
+  createGuess(input: InsertGuess): Promise<Guess>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async createGame(input: {
+    solution: string;
+    createdBy?: string | null;
+  }): Promise<Game> {
+    const [created] = await db
+      .insert(games)
+      .values({ solution: input.solution, createdBy: input.createdBy ?? null })
+      .returning();
+    return created;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getGame(id: number): Promise<Game | undefined> {
+    const [game] = await db.select().from(games).where(eq(games.id, id));
+    return game;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getGuessesForGame(gameId: number): Promise<Guess[]> {
+    return await db
+      .select()
+      .from(guesses)
+      .where(eq(guesses.gameId, gameId))
+      .orderBy(asc(guesses.rowIndex));
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async countGuessesForGame(gameId: number): Promise<number> {
+    const rows = await db
+      .select({ id: guesses.id })
+      .from(guesses)
+      .where(eq(guesses.gameId, gameId));
+    return rows.length;
+  }
+
+  async createGuess(input: InsertGuess): Promise<Guess> {
+    const [created] = await db.insert(guesses).values(input).returning();
+    return created;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
