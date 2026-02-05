@@ -53,21 +53,53 @@ function computeGameStatus(solution: string, guessList: string[]): {
   return { isWin, isComplete };
 }
 
-function pickDailySolution(): string {
+function pickRandomSolution(): string {
   const words = [
-    "crane",
-    "slate",
-    "flick",
-    "piano",
-    "cider",
-    "sugar",
-    "shard",
-    "globe",
-    "proud",
-    "crown",
+    "crane", "slate", "flick", "piano", "cider", "sugar", "shard", "globe", 
+    "proud", "crown", "track", "point", "stare", "audio", "house", "light",
+    "sound", "water", "dream", "night", "clear", "flame", "smoke", "plant",
+    "bread", "fruit", "juice", "match", "clock", "watch", "smart", "quick",
+    "brave", "grace", "trust", "peace", "world", "earth", "space", "star",
+    "cloud", "rain", "storm", "wind", "frost", "beach", "ocean", "river",
+    "stone", "mount", "green", "white", "black", "small", "large", "sweet",
+    "sharp", "round", "clean", "fresh", "happy", "smile", "laugh", "dance",
+    "speak", "write", "learn", "teach", "build", "craft", "heart", "power",
+    "faith", "glory", "truth", "alive", "alone", "brief", "broad", "chase",
+    "check", "chief", "child", "close", "count", "court", "cover", "craft",
+    "cross", "daily", "death", "depth", "dirty", "drive", "dusty", "early",
+    "entry", "equal", "error", "event", "exact", "exist", "extra", "final",
+    "floor", "focus", "force", "frame", "front", "glass", "grand", "great",
+    "group", "guard", "guess", "guide", "habit", "heavy", "human", "ideal",
+    "inner", "joint", "judge", "label", "layer", "level", "local", "logic",
+    "loose", "lower", "lucky", "magic", "major", "metal", "minor", "model",
+    "money", "month", "moral", "motor", "mount", "mouse", "mouth", "movie",
+    "music", "noise", "north", "novel", "nurse", "occur", "ocean", "offer",
+    "order", "other", "outer", "owner", "paint", "paper", "party", "patch",
+    "phone", "photo", "piece", "pilot", "pitch", "place", "plain", "plane",
+    "plant", "plate", "point", "pound", "press", "price", "pride", "prime",
+    "print", "prior", "prize", "proof", "proud", "prove", "queen", "quick",
+    "quiet", "quite", "radio", "raise", "range", "rapid", "ratio", "reach",
+    "ready", "reply", "right", "river", "rough", "round", "route", "royal",
+    "rural", "scale", "scene", "scope", "score", "sense", "serve", "shade",
+    "shape", "share", "sharp", "sheet", "shelf", "shell", "shift", "shirt",
+    "shock", "shoot", "short", "shown", "sight", "since", "skill", "sleep",
+    "slide", "small", "smart", "smile", "smoke", "solid", "solve", "sorry",
+    "sound", "south", "space", "spare", "speak", "speed", "spend", "spent",
+    "split", "sport", "staff", "stage", "stake", "stand", "start", "state",
+    "steam", "steel", "stick", "still", "stock", "stone", "stood", "store",
+    "storm", "story", "strip", "study", "style", "sugar", "suite", "super",
+    "sweet", "table", "taken", "taste", "teach", "teeth", "thank", "theme",
+    "there", "thick", "thing", "think", "third", "those", "three", "throw",
+    "tight", "times", "tired", "title", "today", "topic", "total", "touch",
+    "tough", "tower", "track", "trade", "train", "treat", "trend", "trial",
+    "tribe", "trick", "tried", "truck", "trust", "truth", "twice", "under",
+    "union", "unity", "until", "upper", "upset", "urban", "usage", "usual",
+    "valid", "value", "video", "virus", "visit", "vital", "voice", "waste",
+    "watch", "water", "wheel", "where", "which", "while", "white", "whole",
+    "whose", "woman", "world", "worry", "worth", "would", "write", "wrong",
+    "wrote", "yield", "young", "youth"
   ];
-  const dayIndex = Math.floor(Date.now() / 86400000);
-  return words[dayIndex % words.length];
+  return words[Math.floor(Math.random() * words.length)];
 }
 
 async function seedDatabase(): Promise<void> {
@@ -76,7 +108,7 @@ async function seedDatabase(): Promise<void> {
   try {
     const existing = await storage.getGame(1);
     if (!existing) {
-      await storage.createGame({ solution: pickDailySolution() });
+      await storage.createGame({ solution: pickRandomSolution() });
     }
   } catch {
     // ignore; tables may not exist yet during first boot
@@ -94,7 +126,7 @@ export async function registerRoutes(
       const input = api.wordle.createGame.input.parse(req.body);
       const providedSolution = input?.solution;
 
-      let solution = providedSolution ? normalizeWord(providedSolution) : pickDailySolution();
+      let solution = providedSolution ? normalizeWord(providedSolution) : pickRandomSolution();
 
       if (solution.length !== WORD_LENGTH) {
         return res.status(400).json({
